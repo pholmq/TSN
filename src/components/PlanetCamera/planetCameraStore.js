@@ -23,6 +23,8 @@ export const usePlanetCameraStore = create((set) => ({
   planCamDirection: 0,
   setPlanCamDirection: (v) => set({ planCamDirection: v }),
 
+  mobileOrientation: null,
+
   planCamFov: 41,
   setPlanCamFov: (v) => set({ planCamFov: v }),
 
