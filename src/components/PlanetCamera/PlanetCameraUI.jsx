@@ -6,6 +6,7 @@ import { useStore, useSettingsStore } from "../../store";
 import { usePlanetCameraStore } from "./planetCameraStore";
 import { unitsToKm } from "../../utils/celestial-functions";
 import PlanetCameraMapHUD from "./PlanetCameraMapHUD";
+import MobileSky from "./MobileSky";
 
 const PlanetCameraUI = () => {
   const planetCamera = useStore((s) => s.planetCamera);
@@ -263,6 +264,22 @@ const PlanetCameraUI = () => {
     set({ Latitude: newLat, Longitude: newLong, Location: "-" });
   };
 
+  // Keep the controls in step with location and orientation updates from the phone.
+  useEffect(() => {
+    return usePlanetCameraStore.subscribe((state, previous) => {
+      const values = {};
+      if (state.planCamLat !== previous.planCamLat)
+        values.Latitude = state.planCamLat;
+      if (state.planCamLong !== previous.planCamLong)
+        values.Longitude = state.planCamLong;
+      if (state.planCamAngle !== previous.planCamAngle)
+        values.Angle = state.planCamAngle;
+      if (state.planCamDirection !== previous.planCamDirection)
+        values.Direction = state.planCamDirection;
+      if (Object.keys(values).length) set(values);
+    });
+  }, [set]);
+
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = document.getElementById("canvas");
@@ -337,6 +354,7 @@ const PlanetCameraUI = () => {
           />
         </div>
       )}
+      <MobileSky active={planetCamera} />
       <PlanetCameraMapHUD onPositionUpdate={handleMapUpdate} />
     </>,
     document.body

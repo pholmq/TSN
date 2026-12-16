@@ -1,67 +1,64 @@
+import { useMemo } from "react";
 import Cobj from "./Cobj";
-import MoonOrbitalPlane from "./MoonOrbitalPlane";
+import { buildRenderTree } from "../utils/celestialModel";
+
+// ============================================================================
+// OPTIONAL EXTRA MOTION IMPORTS
+// If you delete the ExtraMotionOperations folder, delete these two imports:
+import MotionOperation from "./ExtraMotionOperations/MotionOperation";
+import SunRelativeFrame from "./ExtraMotionOperations/SunRelativeFrame";
+// ============================================================================
+
+const renderNode = (node) => {
+  const kids = node.children.map(renderNode);
+  
+  if (node.kind === "group") {
+    return <group key={node.key}>{kids}</group>;
+  }
+
+  // ============================================================================
+  // OPTIONAL EXTRA MOTION ROUTING
+  // If you delete the ExtraMotionOperations folder, delete this if-block:
+  if (node.operation) {
+    return <MotionOperation key={node.key} name={node.name} operation={node.operation}>{kids}</MotionOperation>;
+  }
+  // ============================================================================
+
+  // STANDARD EPICYCLIC RENDERER (Classic behavior)
+  const object = (
+    <Cobj
+      key={node.key}
+      name={node.name}
+      settingName={node.settingName}
+      orbitScale={node.orbitScale}
+      hosts={node.hosts}
+    >
+      {kids}
+    </Cobj>
+  );
+
+  // ============================================================================
+  // OPTIONAL EXTRA MOTION ROUTING
+  // If you delete the ExtraMotionOperations folder, delete this if-block:
+  if (node.frameType === "sun-relative") {
+    return (
+      <SunRelativeFrame 
+        key={node.key} 
+        name={node.name} 
+        referenceFrame={node.referenceFrame}
+      >
+        {object}
+      </SunRelativeFrame>
+    );
+  }
+  // ============================================================================
+
+  return object;
+};
 
 const SolarSystem = () => {
-  return (
-    <group>
-      <Cobj name="SystemCenter">
-        <Cobj name="Earth">
-          <MoonOrbitalPlane live>
-            <Cobj name="Moon deferent A">
-              <Cobj name="Moon" />
-            </Cobj>
-            <Cobj name="Actual Moon deferent A">
-              <Cobj name="Actual Moon" />
-            </Cobj>
-          </MoonOrbitalPlane>
-          <Cobj name="Sun deferent">
-            <Cobj name="Sun">
-              <Cobj name="Halleys deferent">
-                <Cobj name="Halleys" />
-              </Cobj>
-              <Cobj name="Jupiter deferent">
-                <Cobj name="Jupiter" />
-              </Cobj>
-              <Cobj name="Saturn deferent">
-                <Cobj name="Saturn" />
-              </Cobj>
-              <Cobj name="Uranus deferent">
-                <Cobj name="Uranus" />
-              </Cobj>
-              <Cobj name="Neptune deferent">
-                <Cobj name="Neptune" />
-              </Cobj>
-              <Cobj name="Pluto deferent">
-                <Cobj name="Pluto" />
-              </Cobj>
-            </Cobj>
-          </Cobj>
-          <Cobj name="Venus deferent A">
-            <Cobj name="Venus deferent B">
-              <Cobj name="Venus" />
-            </Cobj>
-          </Cobj>
-          <Cobj name="Mercury deferent A">
-            <Cobj name="Mercury deferent B">
-              <Cobj name="Mercury" />
-            </Cobj>
-          </Cobj>
-          <Cobj name="Mars deferent E">
-            <Cobj name="Mars deferent S">
-              <Cobj name="Mars">
-                <Cobj name="Phobos" />
-                <Cobj name="Deimos" />
-              </Cobj>
-            </Cobj>
-          </Cobj>
-          <Cobj name="Eros deferent A">
-            <Cobj name="Eros deferent B">
-              <Cobj name="Eros" />
-            </Cobj>
-          </Cobj>
-        </Cobj>
-      </Cobj>
-    </group>
-  );
+  const tree = useMemo(() => buildRenderTree("live"), []);
+  return renderNode(tree);
 };
+
 export default SolarSystem;

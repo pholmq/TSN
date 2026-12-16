@@ -129,14 +129,17 @@ src/
 │   ├── PlanetCamera/    # First-person surface view logic
 │   ├── Stars/           # Star rendering (InstancedMesh) & Data
 │   ├── Trace/           # Orbital path tracing logic
-│   ├── SolarSystem.jsx  # Main scene composition
+│   ├── SolarSystem.jsx  # Live scene, built from celestial-model.json
+│   ├── PlotSolarSystem.jsx # Plot maths scene, built from celestial-model.json
 │   └── UserInterface.jsx# HUD and overlays
 ├── settings/
 │   ├── BSC.json         # Bright Star Catalog Data
-│   ├── celestial-settings.json # Planet orbits and constants
+│   ├── celestial-model.json    # Object hierarchy + orbits and constants
+│   ├── misc-settings.json      # Object display configuration
 │   └── star-settings.json      # Visual configuration for stars
 ├── utils/
 │   ├── celestial-functions.js  # Tychos model math & logic
+│   ├── celestialModel.js       # Reads celestial-model.json (settings + scene tree)
 │   └── time-date-functions.js  # Julian Date conversions etc
 └── store.js             # Zustand store for global app state
 ```
@@ -147,9 +150,12 @@ src/
 
 You can customize the simulation logic by editing files in the `src/settings/` directory:
 
-- **`celestial-settings.json`**: Modify orbital speeds, distances, sizes, and starting positions for planets.
+- **`celestial-model.json`**: One flat `objects` list. Each object carries its orbital values, sizes, starting positions, and a `parentId`; the hierarchy is derived from `parentId`. `SolarSystem.jsx` and `PlotSolarSystem.jsx` share this scene hierarchy. Optional structural fields include `carrier`, `displayOrbitScale`, and `hosts`. The model is validated during application module initialization; object names must match `misc-settings.json`.
+- **`misc-settings.json`**: Display properties such as visibility, colors, textures, labels, and trace settings. These are merged with the orbital model by object name.
 - **`star-settings.json`**: Adjust the rendering scale, brightness, and colors of stars.
 - **`BSC.json`**: The raw data for the stars.
+
+The Edit Settings menu saves and loads JSON files using the same root and object schema as `celestial-model.json`. Loading restores editable values only; the file must match the current model's object identities and hierarchy.
 
 ---
 
