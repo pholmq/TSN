@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { getDefaultSpeedFact, sDay } from "./utils/time-date-functions.js";
 import miscSettings from "./settings/misc-settings.json";
-import celestialSettings from "./settings/celestial-settings.json";
+import { getCelestialSettings } from "./utils/celestialModel";
 import starSettings from "./settings/star-settings.json";
 
 // Main simulation store using zustand
@@ -20,7 +20,7 @@ export const useStore = create(
       setSpeedMultiplier: (v) => set({ speedMultiplier: v }),
       showPositions: false,
       setShowPositions: (v) => set({ showPositions: v }),
-      searchStars: true,
+      searchStars: false,
       setSearchStars: (v) => set({ searchStars: v }),
       activeCamera: "orbit",
       cameraTarget: "Earth",
@@ -107,7 +107,7 @@ export const useStore = create(
       showConstellations: false,
       setShowConstellations: (v) => set({ showConstellations: v }),
 
-      starDistanceModifier: 42633,
+      starDistanceModifier: 23262,
       setStarDistanceModifier: (v) => set({ starDistanceModifier: v }),
 
       starScale: 1,
@@ -146,6 +146,12 @@ export const useStore = create(
 
       editSettings: false,
       setEditSettings: (v) => set({ editSettings: v }),
+
+      showOrbitLabels: false,
+      setShowOrbitLabels: (v) => set({ showOrbitLabels: v }),
+
+      showSpeeds: false,
+      setShowSpeeds: (v) => set({ showSpeeds: v }),
 
       showPlanets: false,
       setShowPlanets: (v) => set({ showPlanets: v }),
@@ -236,32 +242,21 @@ export const usePlotStore = create((set, get) => ({
     })),
 }));
 
-export const useTraceStore = create((set) => ({
-  trace: false,
-  setTrace: (v) => set({ trace: v }),
-  toggleTrace: () => set((state) => ({ trace: !state.trace })),
-  interval: 10,
-  lineWidth: 1.5,
-  setLineWidth: (v) => set({ lineWidth: v }),
-  lengthMultiplier: 1,
-  setLengthMultiplier: (v) => set({ lengthMultiplier: v }),
-  stepMultiplier: 1,
-  setStepMultiplier: (v) => set({ stepMultiplier: v }),
-  dotted: false,
-  setDotted: (v) => set({ dotted: v }),
-  traceStartPos: 0,
-  setTraceStart: (v) => set({ traceStartPos: v }),
-  stepFact: sDay,
-  tracedObjects: [],
-}));
-
-export const useSettingsStore = create((set, get) => ({
-  settings: celestialSettings.map((obj1) => {
+// Settings come from settings/celestial-model.json (motion stages, flattened by
+// utils/celestialModel.js) merged by name with settings/misc-settings.json.
+const buildDefaultSettings = () =>
+  getCelestialSettings().map((obj1) => {
     const [matchingObj] = miscSettings.filter(
       (obj2) => obj2.name === obj1.name
     );
     return { ...obj1, ...matchingObj };
-  }),
+  });
+
+export const useSettingsStore = create((set, get) => ({
+  settings: buildDefaultSettings(),
+  // A reset preserves the declared model hierarchy. The editor uses this
+  // revision to refresh values without closing its expanded folders.
+  settingsResetRevision: 0,
 
   getSetting: (name) => get().settings.find((p) => p.name === name),
 
@@ -276,7 +271,7 @@ export const useSettingsStore = create((set, get) => ({
 
   resetSettings: () =>
     set((state) => ({
-      settings: celestialSettings.map((obj1) => {
+      settings: getCelestialSettings().map((obj1) => {
         const [matchingObj] = miscSettings.filter(
           (obj2) => obj2.name === obj1.name
         );
@@ -290,6 +285,7 @@ export const useSettingsStore = create((set, get) => ({
 
         return defaultSetting;
       }),
+      settingsResetRevision: state.settingsResetRevision + 1,
     })),
 }));
 

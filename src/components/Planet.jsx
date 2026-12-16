@@ -11,37 +11,43 @@ import HoverObj from "../components/HoverObj/HoverObj";
 import PlanetRings from "./PlanetRings";
 import NameLabel from "./Labels/NameLabelBillboard";
 import GeoSphere from "./Helpers/GeoSphere";
+import { useObserverStore } from "./Observer/observerStore";
 
 // PERFORMANCE: Define geometries and constants globally to share across all planet instances
 const lowResSphere = new THREE.SphereGeometry(1, 64, 64);
 const highResSphere = new THREE.SphereGeometry(1, 128, 128); // Reserved for Earth
 const DEG2RAD = THREE.MathUtils.DEG2RAD; // Pre-calculated constant
 
-const Planet = memo(function Planet({ s, actualMoon, name }) {
+const Planet = memo(function Planet({ s, name }) {
   const planetRef = useRef();
   const transformRef = useRef();
   const pivotRef = useRef();
 
   const posRef = useStore((state) => state.posRef);
   const sunLight = useStore((state) => state.sunLight);
-  const planetScale = useStore((state) => state.planetScale);
+  const getPlanetScale = useStore((state) => state.planetScale);
+  const planetCamera = useStore((state) => state.planetCamera);
+  // No scaling if planet camera is active
+  const planetScale = planetCamera ? 1 : getPlanetScale;
+
   const actualPlanetSizes = useStore((state) => state.actualPlanetSizes);
   const geoSphere = useStore((state) => state.geoSphere);
-  const planetCamera = useStore((state) => state.planetCamera);
   const planetCameraTarget = usePlanetCameraStore(
     (state) => state.planetCameraTarget
   );
   const cameraTransitioning = useStore((state) => state.cameraTransitioning);
   const editSettings = useStore((state) => state.editSettings);
   const showPlanets = useStore((state) => state.showPlanets);
+  const observerEarthOpacity = useObserverStore((state) => state.earthOpacity);
 
   const { texture, isLoading } = s.texture
     ? useTextureLoader(s.texture)
     : { texture: null, isLoading: false };
 
-  // PERFORMANCE: Memoize material properties to avoid GC pressure and diffing on every render
-  const isTransparent = s.opacity !== undefined ? s.opacity < 1 : false;
-  const planetOpacity = s.opacity !== undefined ? s.opacity : 1;
+  // Observer Trace can make Earth translucent so its marker and trace remain visible.
+  const configuredOpacity = s.opacity !== undefined ? s.opacity : 1;
+  const planetOpacity = s.name === "Earth" ? observerEarthOpacity : configuredOpacity;
+  const isTransparent = planetOpacity < 1;
   const materialProps = useMemo(
     () => ({
       color: isLoading || !texture ? s.color : s.textureTint || "#ffffff",
@@ -72,11 +78,13 @@ const Planet = memo(function Planet({ s, actualMoon, name }) {
   const startPosRad = Number(s.startPos || 0) * DEG2RAD;
 
   let size = actualPlanetSizes ? s.actualSize : s.size;
-  let visible = s.visible;
-  if (actualMoon) {
+
+  // FIX: Force Earth to use actualSize when planetCamera is active
+  if (planetCamera && s.name === "Earth") {
     size = s.actualSize;
-    visible = false;
   }
+
+  const visible = s.visible;
 
   useFrame(() => {
     if (s.fixedTilt && pivotRef.current) {
@@ -133,6 +141,7 @@ const Planet = memo(function Planet({ s, actualMoon, name }) {
             <PlanetRings
               innerRadius={s.rings.innerRadius + s.size}
               outerRadius={s.rings.outerRadius + s.size}
+              planetSize={s.size}
               texture={s.rings.texture}
               opacity={s.rings.opacity}
               actualSize={s.actualSize}

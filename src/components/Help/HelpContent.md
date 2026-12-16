@@ -7,8 +7,9 @@ The Tychosium is an interactive 3D simulator of the TYCHOS model. It allows you 
 - **All planets of the Solar system** in the TYCHOS model configuration are arranged in an actual Euclidean space. The simulation also includes **Halley’s comet** and asteroid **Eros**.
 - **9000+ stars** with Right Ascension, Declination, Magnitude, and Color temperature.
 - **Search:** All stars, planets, comets, and asteroids that are included in the simulator can be searched and tracked.
-- **Accurate scale and distances:** With **"Actual planet sizes"** checked, all celestial bodies are to scale and at correct relative distances. In the **Stars & Helpers** menu, the star distances can be adjusted. Default is `42633` (the TYCHOS model’s reduction factor for star distances), but if set to `1`, the official star distances are used. When **"Celestial sphere"** is checked, the stars are projected at a uniform distance that can be adjusted with **Sphere & Zodiac size**.
+- **Accurate scale and distances:** With **"Actual planet sizes"** checked, all celestial bodies are to scale and at correct relative distances. In the **Stars & Helpers** menu, the star distances can be adjusted. Default is `23262` (the TYCHOS model’s reduction factor for star distances), but if set to `1`, the official star distances are used. When **"Celestial sphere"** is checked, the stars are projected at a uniform distance that can be adjusted with **Sphere & Zodiac size**.
 - **Planet camera:** When selecting **"Planet camera"**, the view is attached to Earth, with numerous location presets. It is also possible to view the universe from other planets.
+- **Phone sky (experimental):** In Planet camera, select **Use phone sky** to use a phone's orientation and location to navigate the simulated sky. Allow sensor and location access, select **Now** for the current time, and point the back of the phone toward the sky. Use **Compass adjustment** if the direction needs calibration. HTTPS and supported sensors are required; accuracy varies by device and surroundings. The phone's camera is not used.
 - **Trace:** When activated, planetary motions and retrogrades can be visualized.
 - **Constellations and Zodiac wheels:** In the **Stars & Helpers** menu, H.A. Rey’s beautiful constellation patterns can be activated. So can the Tropical and Sidereal zodiacs, as well as the Equinoxes & Solstices lines to study the Precession of the Equinoxes.
 - **Perpetual calendar:** The simulation implements the astronomical year count (which includes the year "0"). It accounts for the Gregorian calendar reform and supports Julian astronomical dates.
@@ -31,7 +32,7 @@ The primary panel controls the flow of time in the simulator.
 - **Question mark (?):** Opens this window.
 - **Stripes and X:** Hides/Shows the main menu.
 - **Reset:** Restores the simulator to the default start date (2000-06-21).
-- **Today:** Sets today’s date.
+- **Now:** Sets the simulator to the current UTC date and time.
 - **Playback Controls:** - **Play/Pause (▶ / ⏸):** Starts or stops the progression of time.
   - **Step Back / Step Forward (⏮ / ⏭):** Click to step one unit of time, or click and hold to move through time continuously.
 - **Date, Time (UTC), & Julian Day:** Manually enter specific dates or times. Press `Enter` to instantly jump to that exact moment.
@@ -40,7 +41,7 @@ The primary panel controls the flow of time in the simulator.
 
 ## Speed Controls
 
-- **1 sec/step equals:** Sets the multiplier for time progression. You can use `Up/Down` on your keyboard to add/remove increments. Negative numbers cause the simulation to move backwards.
+- **1 step equals:** Sets the multiplier for time progression. You can use `Up/Down` on your keyboard to add/remove increments. Negative numbers cause the simulation to move backwards.
 - **Time Unit (Dropdown):** Choose the unit of time for each step/second (e.g., Seconds, Hours, Days, Solar Years, Sidereal Years).
 
 ---
@@ -68,7 +69,7 @@ Tool for drawing the paths that planets take through space over time.
 
 > **Note:** To trace the Sun, you need to set the "1 sec/step equals" to 100 years or higher, since the trace shows the Sun's motion during a Great Year.
 
-- **Trace On/Off:** Enables tracing.
+- **Trace On:** Enables tracing.
 - **Line width & Dotted line:** Customizes the appearance of the trace lines.
 - **Trace length:** Determines how far back in time the trace tail extends.
 - **Step length:** Adjusts the resolution/smoothness of the generated trace.

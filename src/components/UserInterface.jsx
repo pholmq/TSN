@@ -62,7 +62,6 @@ const UserInterface = () => {
   const steppingInterval = useRef(null);
   const steppingTimeout = useRef(null);
 
-  // Updated to only show the date
   const updateDateTimeDisplay = () => {
     if (dateTimeDisplayRef.current) {
       dateTimeDisplayRef.current.textContent = posToDate(posRef.current);
@@ -84,7 +83,9 @@ const UserInterface = () => {
   useEffect(() => {
     dateRef.current.value = posToDate(posRef.current);
     timeRef.current.value = posToTime(posRef.current);
-    julianRef.current.value = posToJulianDay(posRef.current);
+    julianRef.current.value = parseFloat(
+      posToJulianDay(posRef.current).toFixed(6)
+    );
     updateDateTimeDisplay();
 
     if (run) {
@@ -96,7 +97,9 @@ const UserInterface = () => {
           timeRef.current.value = posToTime(posRef.current);
         }
         if (document.activeElement !== julianRef.current) {
-          julianRef.current.value = posToJulianDay(posRef.current);
+          julianRef.current.value = parseFloat(
+            posToJulianDay(posRef.current).toFixed(6)
+          );
         }
         updateDateTimeDisplay();
       }, 100);
@@ -130,7 +133,9 @@ const UserInterface = () => {
 
     dateRef.current.value = posToDate(posRef.current);
     timeRef.current.value = posToTime(posRef.current);
-    julianRef.current.value = posToJulianDay(posRef.current);
+    julianRef.current.value = parseFloat(
+      posToJulianDay(posRef.current).toFixed(6)
+    );
     updateAC();
     updateDateTimeDisplay();
   };
@@ -171,7 +176,9 @@ const UserInterface = () => {
     );
     dateRef.current.value = posToDate(posRef.current);
     timeRef.current.value = posToTime(posRef.current);
-    julianRef.current.value = posToJulianDay(posRef.current);
+    julianRef.current.value = parseFloat(
+      posToJulianDay(posRef.current).toFixed(6)
+    );
     updateAC();
     updateDateTimeDisplay();
     if (e.key === "Enter") document.activeElement.blur();
@@ -190,7 +197,9 @@ const UserInterface = () => {
     );
     dateRef.current.value = posToDate(posRef.current);
     timeRef.current.value = posToTime(posRef.current);
-    julianRef.current.value = posToJulianDay(posRef.current);
+    julianRef.current.value = parseFloat(
+      posToJulianDay(posRef.current).toFixed(6)
+    );
     updateAC();
     updateDateTimeDisplay();
     if (e.key === "Enter") document.activeElement.blur();
@@ -200,7 +209,9 @@ const UserInterface = () => {
     e.stopPropagation();
     if (e.key !== "Enter" && e.key !== "Tab") return;
     if (!isNumeric(julianRef.current.value)) {
-      julianRef.current.value = posToJulianDay(posRef.current);
+      julianRef.current.value = parseFloat(
+        posToJulianDay(posRef.current).toFixed(6)
+      );
       return;
     }
     posRef.current = julianDayTimeToPos(
@@ -209,7 +220,9 @@ const UserInterface = () => {
     );
     dateRef.current.value = posToDate(posRef.current);
     timeRef.current.value = posToTime(posRef.current);
-    julianRef.current.value = posToJulianDay(posRef.current);
+    julianRef.current.value = parseFloat(
+      posToJulianDay(posRef.current).toFixed(6)
+    );
     updateAC();
     updateDateTimeDisplay();
     if (e.key === "Enter") document.activeElement.blur();
@@ -219,7 +232,9 @@ const UserInterface = () => {
     posRef.current = 0;
     dateRef.current.value = posToDate(posRef.current);
     timeRef.current.value = posToTime(posRef.current);
-    julianRef.current.value = posToJulianDay(posRef.current);
+    julianRef.current.value = parseFloat(
+      posToJulianDay(posRef.current).toFixed(6)
+    );
     updateAC();
     updateDateTimeDisplay();
     setResetClicked();
@@ -246,7 +261,6 @@ const UserInterface = () => {
             gap: "8px",
           }}
         >
-          {/* Floating Date Text */}
           <div
             ref={dateTimeDisplayRef}
             style={{
@@ -259,7 +273,6 @@ const UserInterface = () => {
               marginRight: "4px",
             }}
           >
-            {/* Initial render fallback updated to only date */}
             {posToDate(posRef.current)}
           </div>
 
@@ -352,24 +365,30 @@ const UserInterface = () => {
           <button
             className="menu-button"
             onClick={() => {
-              const todayPos =
-                sDay *
-                dateToDays(
-                  new Intl.DateTimeFormat("sv-SE", {
-                    year: "numeric",
-                    month: "2-digit",
-                    day: "2-digit",
-                  }).format(Date.now())
-                );
-              posRef.current = todayPos;
+              const now = new Date();
+              const utcDate = `${now.getUTCFullYear()}-${String(
+                now.getUTCMonth() + 1
+              ).padStart(2, "0")}-${String(now.getUTCDate()).padStart(
+                2,
+                "0"
+              )}`;
+              const utcTime = `${String(now.getUTCHours()).padStart(
+                2,
+                "0"
+              )}:${String(now.getUTCMinutes()).padStart(2, "0")}:${String(
+                now.getUTCSeconds()
+              ).padStart(2, "0")}`;
+              posRef.current = dateTimeToPos(utcDate, utcTime);
               dateRef.current.value = posToDate(posRef.current);
               timeRef.current.value = posToTime(posRef.current);
-              julianRef.current.value = posToJulianDay(posRef.current);
+              julianRef.current.value = parseFloat(
+                posToJulianDay(posRef.current).toFixed(6)
+              );
               updateAC();
               updateDateTimeDisplay();
             }}
           >
-            Today
+            Now
           </button>
           <button
             className="menu-button"
@@ -426,7 +445,13 @@ const UserInterface = () => {
             onKeyDown={julianKeyDown}
             onBlur={(e) => {
               if (!isNumeric(e.target.value))
-                julianRef.current.value = posToJulianDay(posRef.current);
+                julianRef.current.value = parseFloat(
+                  posToJulianDay(posRef.current).toFixed(6)
+                );
+              else
+                julianRef.current.value = parseFloat(
+                  Number(e.target.value).toFixed(6)
+                );
               updateDateTimeDisplay();
             }}
           />

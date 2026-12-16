@@ -45,6 +45,23 @@ const HoverObj = ({ s, starColor = false }) => {
     };
   }, [gl]);
 
+  // --- STATE CLEANUP INTERCEPTORS ---
+  // When unpinning or closing menus, we must force the global hover state to clear,
+  // otherwise the panel stays stuck open because the pointer left long ago.
+  const handleSetPinned = (val) => {
+    setPinned(val);
+    if (!val) {
+      setHoveredObjectId(null);
+    }
+  };
+
+  const handleSetContextMenu = (val) => {
+    setContextMenu(val);
+    if (!val && !pinned) {
+      setHoveredObjectId(null);
+    }
+  };
+
   // --- DESKTOP HOVER LOGIC ---
   const handlePointerOver = (e) => {
     if (useStore.getState().runIntro || mouseDownRef.current) return;
@@ -71,11 +88,21 @@ const HoverObj = ({ s, starColor = false }) => {
     }
   };
 
+  // const handleDoubleClick = () => {
+  //   if (useStore.getState().planetCamera) {
+  //     setSearchTarget(s.name);
+  //   } else {
+  //     setCameraTarget(s.name);
+  //   }
+  // };
+
   const handleDoubleClick = () => {
+    // FIX: Always update the global camera target so the 3D Name/HIP label appears
+    setCameraTarget(s.name);
+
+    // If in Planet Camera, additionally trigger the local projection math
     if (useStore.getState().planetCamera) {
       setSearchTarget(s.name);
-    } else {
-      setCameraTarget(s.name);
     }
   };
 
@@ -141,9 +168,9 @@ const HoverObj = ({ s, starColor = false }) => {
         <HoverPanel
           hovered={isHovered}
           contextMenu={contextMenu}
-          setContextMenu={setContextMenu}
+          setContextMenu={handleSetContextMenu} // Pass the interceptor
           pinned={pinned}
-          setPinned={setPinned}
+          setPinned={handleSetPinned} // Pass the interceptor
           s={s}
         />
       )}

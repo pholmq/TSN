@@ -6,6 +6,10 @@ import {
   posToDate,
   posToTime,
   dateTimeToPos,
+  addYears,
+  addMonths,
+  sYear,
+  sMonth,
 } from "../../utils/time-date-functions";
 import {
   movePlotModel,
@@ -35,6 +39,7 @@ const EphController = () => {
     increment: 0,
     checkedPlanets: [],
     data: {},
+    observerConfig: null,
     lastProgress: 0,
   });
 
@@ -63,12 +68,16 @@ const EphController = () => {
 
       // Setup Job
       jobRef.current = {
+        startDate: params.startDate,
+        stepSize: params.stepSize,
+        stepFactor: params.stepFactor,
         startPos: startPos,
         currentStep: 0,
         totalSteps: totalSteps,
         increment: increment,
         checkedPlanets: params.checkedPlanets,
         data: initialData,
+        observerConfig: params.observerConfig || null,
         lastProgress: 0,
       };
 
@@ -102,14 +111,42 @@ const EphController = () => {
     let batchCount = 0;
 
     while (job.currentStep <= job.totalSteps && batchCount < BATCH_SIZE) {
-      const currentPos = job.startPos + job.currentStep * job.increment;
-      const currentDate = posToDate(currentPos);
-      const currentTime = posToTime(currentPos);
+      let currentPos, currentDate, currentTime;
+
+      // Pin to the original exact start time (e.g., "00:00:00")
+      const startTime = posToTime(job.startPos);
+
+      // Calendar-aware stepping to prevent time-of-day drift
+      if (job.stepFactor === sYear) {
+        const dir = job.increment < 0 ? -1 : 1;
+        currentDate = addYears(
+          job.startDate,
+          job.stepSize * job.currentStep * dir
+        );
+        currentTime = startTime;
+        currentPos = dateTimeToPos(currentDate, currentTime);
+      } else if (job.stepFactor === sMonth) {
+        const dir = job.increment < 0 ? -1 : 1;
+        currentDate = addMonths(
+          job.startDate,
+          job.stepSize * job.currentStep * dir
+        );
+        currentTime = startTime;
+        currentPos = dateTimeToPos(currentDate, currentTime);
+      } else {
+        // Fallback for days, hours, minutes
+        currentPos = job.startPos + job.currentStep * job.increment;
+        currentDate = posToDate(currentPos);
+        currentTime = posToTime(currentPos);
+      }
 
       movePlotModel(plotObjects, currentPos);
 
       job.checkedPlanets.forEach((name) => {
-        const data = getPlotModelRaDecDistance(name, plotObjects, scene);
+        const data = getPlotModelRaDecDistance(name, plotObjects, {
+          ...job.observerConfig,
+          time: currentPos,
+        });
         if (data) {
           job.data[name].push({
             date: currentDate,

@@ -6,6 +6,7 @@ import { useStore, useSettingsStore } from "../../store";
 import { usePlanetCameraStore } from "./planetCameraStore";
 import { unitsToKm } from "../../utils/celestial-functions";
 import PlanetCameraMapHUD from "./PlanetCameraMapHUD";
+import MobileSky from "./MobileSky";
 
 const PlanetCameraUI = () => {
   const planetCamera = useStore((s) => s.planetCamera);
@@ -33,6 +34,13 @@ const PlanetCameraUI = () => {
   const setPlanCamFar = usePlanetCameraStore((s) => s.setPlanCamFar);
   const showGround = usePlanetCameraStore((s) => s.showGround);
   const setShowGround = usePlanetCameraStore((s) => s.setShowGround);
+
+  const followPlanetRotation = usePlanetCameraStore(
+    (s) => s.followPlanetRotation
+  );
+  const setFollowPlanetRotation = usePlanetCameraStore(
+    (s) => s.setFollowPlanetRotation
+  );
 
   // Get planet radius and calculate surface height
   const planetSettings = getSetting(planetCameraTarget);
@@ -162,7 +170,11 @@ const PlanetCameraUI = () => {
         options: ["Earth", "Moon", "Mars", "Sun", "Mercury", "Venus"],
         onChange: setPlanetCameraTarget,
       },
-      "Ground/Planet": { value: showGround, onChange: setShowGround },
+      "Follow planet rotation": {
+        value: followPlanetRotation,
+        onChange: setFollowPlanetRotation,
+      },
+      "Show ground": { value: showGround, onChange: setShowGround },
       Location: {
         value: "-",
         options: Object.keys(cities),
@@ -210,7 +222,7 @@ const PlanetCameraUI = () => {
         value: 0,
         hint: "Height above planet surface in km",
         max: 30000,
-        min: 0,
+        min: -10000,
         step: 1,
         onChange: (value) => setPlanCamHeight(value + planetRadiusKm),
       },
@@ -251,6 +263,22 @@ const PlanetCameraUI = () => {
     // Push the changes to Leva and blank the Location dropdown
     set({ Latitude: newLat, Longitude: newLong, Location: "-" });
   };
+
+  // Keep the controls in step with location and orientation updates from the phone.
+  useEffect(() => {
+    return usePlanetCameraStore.subscribe((state, previous) => {
+      const values = {};
+      if (state.planCamLat !== previous.planCamLat)
+        values.Latitude = state.planCamLat;
+      if (state.planCamLong !== previous.planCamLong)
+        values.Longitude = state.planCamLong;
+      if (state.planCamAngle !== previous.planCamAngle)
+        values.Angle = state.planCamAngle;
+      if (state.planCamDirection !== previous.planCamDirection)
+        values.Direction = state.planCamDirection;
+      if (Object.keys(values).length) set(values);
+    });
+  }, [set]);
 
   const canvasRef = useRef(null);
   useEffect(() => {
@@ -308,6 +336,8 @@ const PlanetCameraUI = () => {
             hideCopyButton
             theme={{
               sizes: {
+                rootWidth: "320px",
+                controlWidth: "155px",
                 numberInputMinWidth: "60px",
               },
               fontSizes: {
@@ -324,6 +354,7 @@ const PlanetCameraUI = () => {
           />
         </div>
       )}
+      <MobileSky active={planetCamera} />
       <PlanetCameraMapHUD onPositionUpdate={handleMapUpdate} />
     </>,
     document.body

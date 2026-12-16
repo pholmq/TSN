@@ -1,4 +1,5 @@
 // src/TSNext.jsx
+//
 import "./index.css";
 import { useEffect, Suspense, useState } from "react";
 import { Canvas } from "@react-three/fiber";
@@ -38,6 +39,8 @@ import PlanetCameraCompass from "./components/PlanetCamera/PlanetCameraCompass";
 import TransitionCamera from "./components/PlanetCamera/TransitionCamera";
 import Constellations from "./components/Stars/Constellations";
 import PlanetCameraHelper from "./components/PlanetCamera/PlanetCameraHelper";
+import ObserverMarker from "./components/Observer/ObserverMarker";
+import ObserverReferenceMarker from "./components/Observer/ObserverReferenceMarker";
 import { VideoCanvas } from "./components/Recorder/r3f-video-recorder";
 import RecorderMenu from "./components/Menus/RecorderMenu";
 import RecorderController from "./components/Recorder/RecorderController";
@@ -107,9 +110,11 @@ const TSNext = () => {
         id="canvas"
         frameloop="always"
         fps={60}
-        dpr={[1, 1.5]}
+        dpr={[1, 2]} // FIX 1: Boost max pixel ratio to 2 for crisp Retina/High-DPI rendering
         gl={{
-          logarithmicDepthBuffer: true,
+          antialias: true, // FIX 2: Explicitly request hardware anti-aliasing
+          samples: 8, // FIX 3: Force maximum MSAA samples (supported in WebGL2)
+          logarithmicDepthBuffer: true, // Necessary for solar system scale, but can conflict with AA on older GPUs
           preserveDrawingBuffer: true,
         }}
         style={getCanvasStyle()}
@@ -135,6 +140,8 @@ const TSNext = () => {
           <CheckerController />
           <LightEffectsMenu />
           <SolarSystem />
+          <ObserverMarker />
+          <ObserverReferenceMarker />
           <PlotSolarSystem />
           <Stars />
           <LabeledStars />

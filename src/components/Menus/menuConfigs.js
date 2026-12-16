@@ -1,5 +1,9 @@
-import { folder } from "leva";
-import { useStore, useTraceStore, useSettingsStore } from "../../store";
+import { button, folder } from "leva";
+import { useStore, useSettingsStore } from "../../store";
+import { useTraceStore } from "../Trace/traceStore";
+import { useObserverStore } from "../Observer/observerStore";
+import { formatGlobalPosition } from "../Observer/observerPosition";
+import { posToDate, posToTime } from "../../utils/time-date-functions";
 
 export const useMainControlsConfig = () => {
   const {
@@ -20,16 +24,18 @@ export const useMainControlsConfig = () => {
     ephimerides,
     setEphemerides,
   } = useStore();
+  const topocentric = useObserverStore((s) => s.topocentric);
+  const setTopocentric = useObserverStore((s) => s.setTopocentric);
 
   return {
     "Actual planet sizes": {
       value: actualPlanetSizes,
       onChange: setActualPlanetSizes,
     },
+    Labels: { value: showLabels, onChange: setShowLables },
     "Planet camera": { value: planetCamera, onChange: setPlanetCamera },
     "Camera follow": { value: cameraFollow, onChange: setCameraFollow },
-    Labels: { value: showLabels, onChange: setShowLables },
-    Orbits: { value: orbits, onChange: setOrbits },
+    // Orbits: { value: orbits, onChange: setOrbits },
     Search: { value: searchStars, onChange: setSearchStars },
     Positions: {
       value: showPositions,
@@ -37,10 +43,16 @@ export const useMainControlsConfig = () => {
       onChange: setShowPositions,
     },
     Ephemerides: { value: ephimerides, onChange: setEphemerides },
+    Topocentric: {
+      value: topocentric,
+      hint: "Use the Trace observer latitude and longitude as the ephemeris origin.",
+      onChange: setTopocentric,
+    },
   };
 };
 
 export const useTraceConfig = () => {
+  const posRef = useStore((s) => s.posRef);
   const {
     trace,
     setTrace,
@@ -52,17 +64,43 @@ export const useTraceConfig = () => {
     setLengthMultiplier,
     stepMultiplier,
     setStepMultiplier,
+    customTrace,
+    setCustomTrace,
+    customLength,
+    setCustomLength,
+    customStep,
+    setCustomStep,
+    customStepFact,
+    setCustomStepFact,
   } = useTraceStore();
   const { settings, updateSetting } = useSettingsStore();
+  const {
+    showObserver,
+    setShowObserver,
+    traceObserver,
+    setTraceObserver,
+    latitude,
+    setLatitude,
+    longitude,
+    setLongitude,
+    currentGlobalPosition,
+    referenceGlobalPosition,
+    referenceTime,
+    displacementKm,
+    captureReference,
+    clearReference,
+    addSeed,
+    clearSeeds,
+    earthOpacity,
+    setEarthOpacity,
+  } = useObserverStore();
 
   const tracedPlanetsCheckboxes = {};
 
-  // Generate the checkboxes for any planet that is traceable
   settings.forEach((s) => {
     if (s.traceable) {
       tracedPlanetsCheckboxes[`${s.name}_trc`] = {
         label: s.name,
-        // Default Mars to true if undefined
         value: s.traced !== undefined ? s.traced : s.name === "Mars",
         onChange: (v) => updateSetting({ name: s.name, traced: v }),
       };
@@ -70,9 +108,60 @@ export const useTraceConfig = () => {
   });
 
   return {
-    TraceOnOff: { label: "Trace On/Off", value: trace, onChange: setTrace },
-    // Populated the folder with the generated checkboxes
+    TraceOnOff: { label: "Trace On", value: trace, onChange: setTrace },
     "Traced planets": folder(tracedPlanetsCheckboxes, { collapsed: true }),
+    Observer: folder(
+      {
+        "Show marker": { value: showObserver, onChange: setShowObserver },
+        "Trace observer": { value: traceObserver, onChange: setTraceObserver },
+        Latitude: {
+          value: latitude,
+          min: -90,
+          max: 90,
+          step: 0.01,
+          onChange: setLatitude,
+        },
+        Longitude: {
+          value: longitude,
+          min: -180,
+          max: 180,
+          step: 0.01,
+          onChange: setLongitude,
+        },
+        "Earth opacity": {
+          value: earthOpacity,
+          min: 0,
+          max: 1,
+          step: 0.05,
+          onChange: setEarthOpacity,
+        },
+        "Add seed": button(() => addSeed(posRef.current)),
+        "Clear seeds": button(clearSeeds),
+        "Position measurement": folder(
+          {
+            "PVP XYZ (km)": {
+              value: formatGlobalPosition(currentGlobalPosition),
+              editable: false,
+            },
+            "Set current as reference": button(() => captureReference(posRef.current)),
+            "Clear reference": button(clearReference),
+            "Reference date": {
+              value:
+                referenceGlobalPosition && referenceTime !== null
+                  ? `${posToDate(referenceTime)} ${posToTime(referenceTime)}`
+                  : "not set",
+              editable: false,
+            },
+            "Displacement (km)": {
+              value: Number(displacementKm.toFixed(2)),
+              editable: false,
+            },
+          },
+          { collapsed: true }
+        ),
+      },
+      { collapsed: true }
+    ),
     "Line width": {
       value: lineWidth,
       min: 0.5,
@@ -95,6 +184,39 @@ export const useTraceConfig = () => {
       step: 1,
       onChange: setStepMultiplier,
     },
+    "Custom trace": folder(
+      {
+        On: {
+          value: customTrace,
+          onChange: setCustomTrace,
+        },
+        Length: {
+          value: customLength,
+          // min: 100,
+          // max: 20000,
+          // step: 100,
+          onChange: setCustomLength,
+        },
+        Step: {
+          value: customStep,
+          min: 1,
+          // max: 100,
+          step: 1,
+          onChange: setCustomStep,
+        },
+        "Step factor": {
+          value: customStepFact,
+          options: {
+            days: "sDay",
+            weeks: "sWeek",
+            months: "sMonth",
+            years: "sYear",
+          },
+          onChange: setCustomStepFact,
+        },
+      },
+      { collapsed: true }
+    ),
   };
 };
 
@@ -118,6 +240,7 @@ export const usePlanetOrbitsConfig = () => {
   const orbitArrowsCheckboxes = {};
   const planetVisibilityCheckboxes = {};
   const filledOrbitsCheckboxes = {};
+  const orbitVisibilityCheckboxes = {};
 
   settings.forEach((s) => {
     if (s.type === "planet") {
@@ -125,6 +248,11 @@ export const usePlanetOrbitsConfig = () => {
         label: s.name,
         value: s.visible || false,
         onChange: (v) => updateSetting({ name: s.name, visible: v }),
+      };
+      orbitVisibilityCheckboxes[`${s.name}_orb`] = {
+        label: s.name + "    ",
+        value: s.orbitVisible !== undefined ? s.orbitVisible : true,
+        onChange: (v) => updateSetting({ name: s.name, orbitVisible: v }),
       };
       polarLineCheckboxes[`${s.name}_pol`] = {
         label: s.name + " ",
@@ -160,8 +288,7 @@ export const usePlanetOrbitsConfig = () => {
       {
         "Line length": {
           value: useStore.getState().polarLineSize,
-          min: 5,
-          max: 1000,
+
           step: 5,
           onChange: (v) => useStore.setState({ polarLineSize: v }),
         },
@@ -176,6 +303,10 @@ export const usePlanetOrbitsConfig = () => {
       step: 0.5,
       onChange: setOrbitsLineWidth,
     },
+    "Show/Hide orbits": folder(
+      { ...orbitVisibilityCheckboxes },
+      { collapsed: true }
+    ),
     "Filled orbits": folder({ ...filledOrbitsCheckboxes }, { collapsed: true }),
     "Orbit arrows": folder(
       {
@@ -233,7 +364,6 @@ export const useStarsHelpersConfig = () => {
       value: BSCStars,
       onChange: (v) => {
         setBSCStars(v);
-        setSearchStars(v ? true : false);
       },
     },
     "Divide distances by": {

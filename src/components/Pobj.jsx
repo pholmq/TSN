@@ -1,21 +1,22 @@
+// src/components/Pobj.jsx
 import { useRef, useEffect, useCallback } from "react";
 import * as THREE from "three";
-import { usePlotStore, useSettingsStore } from "../store";
+import { useStore, usePlotStore, useSettingsStore } from "../store";
 
-// PERFORMANCE FIX: Define geometry globally outside component
 const pobjSphere = new THREE.SphereGeometry(1, 32, 32);
 
-const Pobj = ({ name, children }) => {
-  // PERFORMANCE FIX: Targeted selection to avoid massive re-renders on any setting change
+const Pobj = ({ name, settingName, orbitScale, children }) => {
+  const settingKey = settingName ?? name;
   const s = useSettingsStore(
-    useCallback((state) => state.settings.find((p) => p.name === name), [name])
+    useCallback(
+      (state) => state.settings.find((p) => p.name === settingKey),
+      [settingKey]
+    )
   );
 
   const addPlotObj = usePlotStore((state) => state.addPlotObj);
   const removePlotObj = usePlotStore((state) => state.removePlotObj);
-
-  // NOTICE: actualPlanetSizes is completely removed.
-  // The invisible plot models must ALWAYS use strict mathematical distances!
+  const actualPlanetSizes = useStore((s) => s.actualPlanetSizes); 
 
   const containerRef = useRef();
   const pivotRef = useRef();
@@ -25,11 +26,17 @@ const Pobj = ({ name, children }) => {
 
   if (!s) return null;
 
-  // Use exact coordinates directly from the settings store
-  const orbitRadius = s.orbitRadius;
-  const orbitCentera = s.orbitCentera;
-  const orbitCenterb = s.orbitCenterb;
-  const orbitCenterc = s.orbitCenterc;
+  let orbitRadius = s.orbitRadius;
+  let orbitCenterx = s.orbitCenterx || 0;
+  let orbitCentery = s.orbitCentery || 0;
+  let orbitCenterz = s.orbitCenterz || 0;
+
+  if (!actualPlanetSizes && orbitScale) {
+    orbitRadius = s.orbitRadius === 0 ? 0 : s.orbitRadius * orbitScale;
+    orbitCenterx = s.orbitCenterx === 0 ? 0 : s.orbitCenterx * orbitScale;
+    orbitCentery = s.orbitCentery === 0 ? 0 : s.orbitCentery * orbitScale;
+    orbitCenterz = s.orbitCenterz === 0 ? 0 : s.orbitCenterz * orbitScale;
+  }
 
   useEffect(() => {
     const plotObj = {
@@ -41,7 +48,6 @@ const Pobj = ({ name, children }) => {
       cSphereRef: cSphereRef,
     };
     addPlotObj(plotObj);
-
     return () => {
       if (removePlotObj) removePlotObj(s.name);
     };
@@ -52,17 +58,17 @@ const Pobj = ({ name, children }) => {
 
   return (
     <group
-      visible={false} // Always hidden, this is the math model
+      visible={false}
       name="Container"
       ref={containerRef}
-      position={[orbitCentera, orbitCenterc, orbitCenterb]}
-      rotation-x={(s.orbitTilta || 0) * (Math.PI / 180)}
-      rotation-z={(s.orbitTiltb || 0) * (Math.PI / 180)}
+      position={[orbitCenterx, orbitCentery, orbitCenterz]}
+      rotation-x={(s.orbitTiltx || 0) * (Math.PI / 180)}
+      rotation-y={(s.orbitTilty || 0) * (Math.PI / 180)}
+      rotation-z={(s.orbitTiltz || 0) * (Math.PI / 180)}
     >
       <group name="Orbit" ref={orbitRef}>
-        <group name="Pivot" ref={pivotRef} position={[orbitRadius, 0, 0]}>
+        <group name={`${name}-Pivot`} ref={pivotRef} position={[orbitRadius, 0, 0]}>
           <mesh scale={1}>
-            {/* THE FIX: Removed s.type check so cSphereRef always mounts for RA/Dec math */}
             <group
               ref={cSphereRef}
               rotation={[tiltb * (Math.PI / 180), 0, tilt * (Math.PI / 180)]}

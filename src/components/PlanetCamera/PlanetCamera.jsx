@@ -41,9 +41,11 @@ export default function PlanetCamera() {
     planCamHeight,
     planCamAngle,
     planCamDirection,
+    mobileOrientation,
     planCamFov,
     planCamFar,
     showGround,
+    followPlanetRotation,
   } = usePlanetCameraStore();
 
   const planetRadiusKm = unitsToKm(
@@ -76,12 +78,27 @@ export default function PlanetCamera() {
   }, [planCamFov, planetCamera, setStarScale]);
 
   useLayoutEffect(() => {
-    if (planetCamSystemRef.current.parent)
+    // 1. Detach from current parent
+    if (planetCamSystemRef.current.parent) {
       planetCamSystemRef.current.parent.remove(planetCamSystemRef.current);
+    }
+
+    // 2. Find the planet group
     targetObjRef.current = scene.getObjectByName(planetCameraTarget);
-    if (targetObjRef.current)
-      targetObjRef.current.add(planetCamSystemRef.current);
-  }, [planetCameraTarget, scene]);
+
+    // 3. Mount to the correct anchor
+    if (targetObjRef.current) {
+      // If following rotation, attach to the planet itself.
+      // If not, attach to the planet's parent (which holds orbit position/scale but doesn't spin).
+      const mountTarget = followPlanetRotation
+        ? targetObjRef.current
+        : targetObjRef.current.parent;
+
+      if (mountTarget) {
+        mountTarget.add(planetCamSystemRef.current);
+      }
+    }
+  }, [planetCameraTarget, scene, followPlanetRotation]);
 
   useEffect(() => {
     groundFade.current = 0;
@@ -106,6 +123,11 @@ export default function PlanetCamera() {
 
   useFrame((_, delta) => {
     if (cameraTransitioning) return;
+
+    const mobileOrientation = usePlanetCameraStore.getState().mobileOrientation;
+    if (mobileOrientation && planetCamRef.current) {
+      planetCamRef.current.quaternion.fromArray(mobileOrientation);
+    }
 
     if (!planetCamera && targetObjRef.current?.material) {
       targetObjRef.current.material.opacity = 1;
@@ -193,8 +215,14 @@ export default function PlanetCamera() {
       groundMountRef.current.position.y = camY - yDropUnits;
     }
 
-    planetCamRef.current.rotation.x = altToRad(planCamAngle);
-    planetCamRef.current.rotation.y = dirToRad(planCamDirection);
+    if (!mobileOrientation) {
+      planetCamRef.current.rotation.set(
+        altToRad(planCamAngle),
+        dirToRad(planCamDirection),
+        0,
+        "YXZ"
+      );
+    }
     planetCamRef.current.fov = planCamFov;
     planetCamRef.current.far = lyToUnits(planCamFar);
     planetCamRef.current.updateProjectionMatrix();
@@ -204,6 +232,7 @@ export default function PlanetCamera() {
     planCamHeight,
     planCamAngle,
     planCamDirection,
+    mobileOrientation,
     planCamFov,
     planCamFar,
     planetRadiusKm,
@@ -222,7 +251,6 @@ export default function PlanetCamera() {
           <group ref={camMountRef}>
             <PerspectiveCamera
               name="PlanetCamera"
-              rotation={[0, Math.PI, 0]}
               near={CAM_NEAR_UNITS}
               makeDefault={planetCamera && !cameraTransitioning}
               ref={planetCamRef}
