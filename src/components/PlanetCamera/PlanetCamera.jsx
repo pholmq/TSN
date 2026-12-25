@@ -14,6 +14,7 @@ import {
   dirToRad,
 } from "../../utils/celestial-functions";
 import { Ground } from "./Ground";
+import Analemma from "./Analemma";
 
 export default function PlanetCamera() {
   const planetCamRef = useRef(null);
@@ -41,6 +42,7 @@ export default function PlanetCamera() {
     planCamHeight,
     planCamAngle,
     planCamDirection,
+    mobileOrientation,
     planCamFov,
     planCamFar,
     showGround,
@@ -122,6 +124,11 @@ export default function PlanetCamera() {
 
   useFrame((_, delta) => {
     if (cameraTransitioning) return;
+
+    const mobileOrientation = usePlanetCameraStore.getState().mobileOrientation;
+    if (mobileOrientation && planetCamRef.current) {
+      planetCamRef.current.quaternion.fromArray(mobileOrientation);
+    }
 
     if (!planetCamera && targetObjRef.current?.material) {
       targetObjRef.current.material.opacity = 1;
@@ -209,8 +216,14 @@ export default function PlanetCamera() {
       groundMountRef.current.position.y = camY - yDropUnits;
     }
 
-    planetCamRef.current.rotation.x = altToRad(planCamAngle);
-    planetCamRef.current.rotation.y = dirToRad(planCamDirection);
+    if (!mobileOrientation) {
+      planetCamRef.current.rotation.set(
+        altToRad(planCamAngle),
+        dirToRad(planCamDirection),
+        0,
+        "YXZ"
+      );
+    }
     planetCamRef.current.fov = planCamFov;
     planetCamRef.current.far = lyToUnits(planCamFar);
     planetCamRef.current.updateProjectionMatrix();
@@ -220,6 +233,7 @@ export default function PlanetCamera() {
     planCamHeight,
     planCamAngle,
     planCamDirection,
+    mobileOrientation,
     planCamFov,
     planCamFar,
     planetRadiusKm,
@@ -236,9 +250,9 @@ export default function PlanetCamera() {
             <Ground />
           </group>
           <group ref={camMountRef}>
+            <Analemma />
             <PerspectiveCamera
               name="PlanetCamera"
-              rotation={[0, Math.PI, 0]}
               near={CAM_NEAR_UNITS}
               makeDefault={planetCamera && !cameraTransitioning}
               ref={planetCamRef}
