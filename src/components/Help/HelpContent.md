@@ -9,7 +9,7 @@ The Tychosium is an interactive 3D simulator of the TYCHOS model. It allows you 
 - **Search:** All stars, planets, comets, and asteroids that are included in the simulator can be searched and tracked.
 - **Accurate scale and distances:** With **"Actual planet sizes"** checked, all celestial bodies are to scale and at correct relative distances. In the **Stars & Helpers** menu, the star distances can be adjusted. Default is `23262` (the TYCHOS model’s reduction factor for star distances), but if set to `1`, the official star distances are used. When **"Celestial sphere"** is checked, the stars are projected at a uniform distance that can be adjusted with **Sphere & Zodiac size**.
 - **Planet camera:** When selecting **"Planet camera"**, the view is attached to Earth, with numerous location presets. It is also possible to view the universe from other planets.
-- **Phone sky (experimental):** In Planet camera, select **Use phone sky** to use a phone's orientation and location to navigate the simulated sky. Allow sensor and location access, select **Now** for the current time, and point the back of the phone toward the sky. Use **Compass adjustment** if the direction needs calibration. HTTPS and supported sensors are required; accuracy varies by device and surroundings. The phone's camera is not used.
+- **Phone sky (experimental):** Open **Phone sky** in Planet camera and select **Start / stop phone sky** to use a phone's orientation and location to navigate the simulated sky. Allow sensor and location access, select **Now** for the current time, and point the back of the phone toward the sky. Use **Compass adjustment** if the direction needs calibration. HTTPS and supported sensors are required; accuracy varies by device and surroundings. The phone's camera is not used.
 - **Trace:** When activated, planetary motions and retrogrades can be visualized.
 - **Constellations and Zodiac wheels:** In the **Stars & Helpers** menu, H.A. Rey’s beautiful constellation patterns can be activated. So can the Tropical and Sidereal zodiacs, as well as the Equinoxes & Solstices lines to study the Precession of the Equinoxes.
 - **Perpetual calendar:** The simulation implements the astronomical year count (which includes the year "0"). It accounts for the Gregorian calendar reform and supports Julian astronomical dates.
@@ -56,6 +56,7 @@ Toggles for primary viewing modes and control panels.
 
 - **Actual planet sizes:** Toggles between visually scaled-up planets and their true, realistic scale.
 - **Planet camera:** Activates the Planet camera.
+- **Analemma:** In Planet camera, select an Earth location, then open Analemma and generate the Sun's sampled positions for a year at a fixed local hour and UTC offset. The offset is fixed throughout the year; daylight-saving changes are not applied. Positions below the local horizon are hidden. Regenerate after changing location or model settings.
 - **Camera follow:** Locks the camera to follow the planet that is currently the camera target.
 - **Labels:** Shows or hides the names of planets and stars.
 - **Orbits:** Toggles the visibility of planetary orbit lines.

@@ -3,7 +3,7 @@ import { Euler, Quaternion, Vector3, MathUtils } from "three";
 import { usePlanetCameraStore } from "./planetCameraStore";
 
 // The back of the phone points along the camera's local -Z axis.
-export default function MobileSky({ active }) {
+export default function useMobileSky(active) {
   const [enabled, setEnabled] = useState(false);
   const [status, setStatus] = useState("");
   const [locationStatus, setLocationStatus] = useState("");
@@ -192,55 +192,27 @@ export default function MobileSky({ active }) {
     );
   };
 
-  if (!active) return null;
-  return (
-    <div
-      style={{
-        position: "fixed",
-        right: "8px",
-        bottom: "max(8px, env(safe-area-inset-bottom))",
-        zIndex: 2147483647,
-        maxWidth: "min(260px, 75vw)",
-        padding: "8px",
-        borderRadius: "6px",
-        background: "#202632",
-        color: "white",
-        fontSize: 12,
-      }}
-    >
-      <button
-        type="button"
-        onClick={() => {
-          if (enabled) {
-            locationRequest.current += 1;
-            setEnabled(false);
-            setStatus("Phone sky disabled.");
-          } else start();
-        }}
-      >
-        {enabled ? "Stop phone sky" : "Use phone sky"}
-      </button>
-      {enabled && (
-        <label style={{ display: "block", marginTop: 6 }}>
-          Compass adjustment: {compassOffset}°
-          <input
-            aria-label="Compass adjustment"
-            type="range"
-            min="-180"
-            max="180"
-            step="1"
-            value={compassOffset}
-            onChange={(event) => {
-              const value = Number(event.target.value);
-              compassOffsetRef.current = value;
-              setCompassOffset(value);
-            }}
-            style={{ display: "block", width: "100%" }}
-          />
-        </label>
-      )}
-      {status && <div role="status">{status}</div>}
-      {enabled && locationStatus && <div role="status">{locationStatus}</div>}
-    </div>
-  );
+  const toggle = () => {
+    if (enabled) {
+      locationRequest.current += 1;
+      setEnabled(false);
+      setStatus("Phone sky disabled.");
+    } else {
+      start();
+    }
+  };
+
+  const adjustCompass = (value) => {
+    compassOffsetRef.current = value;
+    setCompassOffset(value);
+  };
+
+  return {
+    enabled,
+    status,
+    locationStatus,
+    compassOffset,
+    adjustCompass,
+    toggle,
+  };
 }
