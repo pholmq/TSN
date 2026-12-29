@@ -14,6 +14,7 @@ import {
   dirToRad,
 } from "../../utils/celestial-functions";
 import { Ground } from "./Ground";
+import Analemma from "./Analemma";
 
 export default function PlanetCamera() {
   const planetCamRef = useRef(null);
@@ -249,6 +250,7 @@ export default function PlanetCamera() {
             <Ground />
           </group>
           <group ref={camMountRef}>
+            <Analemma />
             <PerspectiveCamera
               name="PlanetCamera"
               near={CAM_NEAR_UNITS}

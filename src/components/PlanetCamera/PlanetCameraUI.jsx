@@ -1,15 +1,18 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom"; // <--- Import createPortal
-import { useControls, Leva, useCreateStore } from "leva";
+import { useControls, Leva, useCreateStore, button, folder } from "leva";
 import { useGesture } from "@use-gesture/react";
 import { useStore, useSettingsStore } from "../../store";
 import { usePlanetCameraStore } from "./planetCameraStore";
 import { unitsToKm } from "../../utils/celestial-functions";
 import PlanetCameraMapHUD from "./PlanetCameraMapHUD";
-import MobileSky from "./MobileSky";
+import useMobileSky from "./MobileSky";
 
 const PlanetCameraUI = () => {
   const planetCamera = useStore((s) => s.planetCamera);
+  const phoneSky = useMobileSky(planetCamera);
+  const phoneSkyRef = useRef(phoneSky);
+  phoneSkyRef.current = phoneSky;
   const planetCameraTarget = usePlanetCameraStore((s) => s.planetCameraTarget);
   const setPlanetCameraTarget = usePlanetCameraStore(
     (s) => s.setPlanetCameraTarget
@@ -50,6 +53,12 @@ const PlanetCameraUI = () => {
 
   const plancamUIStore = useCreateStore();
   const isUpdatingFromCity = useRef(false);
+  const analemmaValues = useRef({
+    year: new Date().getFullYear(),
+    hour: 12,
+    utcOffset: -new Date().getTimezoneOffset() / 60,
+    stepDays: 7,
+  });
 
   // Calculate zoom from FOV
   const planCamZoom = 121 - planCamFov;
@@ -242,6 +251,78 @@ const PlanetCameraUI = () => {
         step: 0.1,
         onChange: setPlanCamDirection,
       },
+      "Phone sky": folder(
+        {
+          "Start / stop phone sky": button(() => phoneSkyRef.current.toggle()),
+          "Compass adjustment": {
+            value: phoneSky.compassOffset,
+            min: -180,
+            max: 180,
+            step: 1,
+            hint: "Manual horizontal calibration; accuracy depends on the phone and surroundings.",
+            onChange: (value) => phoneSkyRef.current.adjustCompass(value),
+          },
+          "Phone sky status": { value: "Disabled", disabled: true },
+          "Phone sky location": { value: "", disabled: true },
+        },
+        { collapsed: true }
+      ),
+      Analemma: folder(
+        {
+          "Show analemma": {
+            value: false,
+            hint: "Display sampled Sun positions from the selected Earth location.",
+            onChange: (value) =>
+              usePlanetCameraStore.getState().setAnalemmaVisible(value),
+          },
+          Year: {
+            value: analemmaValues.current.year,
+            min: 1600,
+            max: 9998,
+            step: 1,
+            onChange: (value) => {
+              analemmaValues.current.year = value;
+            },
+          },
+          "Local hour": {
+            value: 12,
+            min: 0,
+            max: 23.99,
+            step: 0.25,
+            hint: "Same clock time every day; 12 = noon.",
+            onChange: (value) => {
+              analemmaValues.current.hour = value;
+            },
+          },
+          "UTC offset (hours)": {
+            value: analemmaValues.current.utcOffset,
+            min: -12,
+            max: 14,
+            step: 0.25,
+            hint: "Fixed offset: Argentina = -3. No daylight-saving changes.",
+            onChange: (value) => {
+              analemmaValues.current.utcOffset = value;
+            },
+          },
+          "Interval (days)": {
+            value: 7,
+            options: { Daily: 1, "Every 3 days": 3, Weekly: 7 },
+            onChange: (value) => {
+              analemmaValues.current.stepDays = value;
+            },
+          },
+          "Generate analemma": button(() => {
+            usePlanetCameraStore.getState().setFollowPlanetRotation(true);
+            set({ "Follow planet rotation": true });
+            usePlanetCameraStore
+              .getState()
+              .requestAnalemma({ ...analemmaValues.current });
+            set({ "Show analemma": true });
+            usePlanetCameraStore.getState().setAnalemmaVisible(true);
+          }),
+        },
+        { collapsed: true }
+      ),
       Zoom: {
         value: planCamZoom,
         hint: "Zoom level",
@@ -263,6 +344,13 @@ const PlanetCameraUI = () => {
     // Push the changes to Leva and blank the Location dropdown
     set({ Latitude: newLat, Longitude: newLong, Location: "-" });
   };
+
+  useEffect(() => {
+    set({
+      "Phone sky status": phoneSky.status || "Disabled",
+      "Phone sky location": phoneSky.enabled ? phoneSky.locationStatus : "",
+    });
+  }, [set, phoneSky.enabled, phoneSky.status, phoneSky.locationStatus]);
 
   // Keep the controls in step with location and orientation updates from the phone.
   useEffect(() => {
@@ -354,7 +442,6 @@ const PlanetCameraUI = () => {
           />
         </div>
       )}
-      <MobileSky active={planetCamera} />
       <PlanetCameraMapHUD onPositionUpdate={handleMapUpdate} />
     </>,
     document.body

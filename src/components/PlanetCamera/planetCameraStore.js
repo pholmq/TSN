@@ -25,6 +25,12 @@ export const usePlanetCameraStore = create((set) => ({
 
   mobileOrientation: null,
 
+  analemmaRequest: null,
+  requestAnalemma: (options) =>
+    set({ analemmaRequest: { ...options, id: Date.now() } }),
+  analemmaVisible: false,
+  setAnalemmaVisible: (visible) => set({ analemmaVisible: visible }),
+
   planCamFov: 41,
   setPlanCamFov: (v) => set({ planCamFov: v }),
 
